@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Do-lar Rush",
+  "short_name": "Do-lar Rush",
+  "description": "Zkrácený soliter, u kterého hoří šňůra. Čím dřív ho složíš, tím víc Do-larů.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4a2b18",
+  "theme_color": "#4a2b18",
+  "categories": ["games"],
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

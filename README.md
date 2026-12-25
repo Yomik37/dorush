@@ -1,7 +1,10 @@
 # Do-lar Rush
 
-Zkrácený soliter Klondike s kartami od esa do čtyřky. Celá hra je v souboru `index.html`, nic dalšího nepotřebuje.
+Zkrácený soliter Klondike s kartami od esa do čtyřky. Běží na https://yomikgames.cz/dorush/ (GitHub Pages, větev `main`).
 
+- Celá hra je v `index.html` (vzhled, pravidla, kresby, písmo). Části jsou v souboru oddělené nadpisy v komentářích.
 - Rozdání je čistě náhodné, asi 1,5 % jich vyhrát nejde.
-- Odměna podle času: do 16 s 3 Đ, do 22 s 2 Đ, do 30 s 1 Đ. Pak dynamit jen prskne a hra se dohraje bez odměny.
-- Hranice odměn jsou v `index.html` v konstantě `PAY`.
+- Kolik celých sekund z 30 zbude na šňůře, tolik Do-larů hráč dostane. Když dohoří, má jistý 1 Đ. Mění se v konstantách `LIM` a `PEEK`.
+- Profily a žebříček jsou jen v prohlížeči hráče (localStorage, klíč `dorush1`).
+- Instalace na plochu a hraní bez internetu: `manifest.webmanifest`, `sw.js` a ikonky. Nová verze naskočí sama.
+- Písmo Alegreya Sans, licence v `pismo-OFL.txt`.
