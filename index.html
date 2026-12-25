@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Do-lar Rush</title>
+<meta name="claude:search" content="Karetní hra soliter (Klondike, pasiáns) se zkráceným balíčkem šestnácti karet od esa do čtyřky. Hráč přetahuje karty nebo na ně ťuká, skládá sloupce sestupně se střídáním barev a nahoře staví řady od esa; k výhře musí dokončit všechny čtyři barvy. Hořící šňůra k dynamitu ukazuje, kolik Do-larů za výhru zrovna je: do 16 sekund tři, do 22 dva, do 30 jeden. Když dohoří, dynamit jen prskne a hra se v klidu dohraje.">
+<style>
+:root{color-scheme:dark;--felt:#6b1a2c;--deep:#4d101e;--line:#a3505f;--ink:#fff4ea;--gold:#f2b84b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{overflow-x:clip}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;font-weight:700;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:4px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--felt)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap">
+</head><body>
+<style>
+header{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;padding:12px 16px;max-width:760px;width:100%;margin:0 auto}
+h1{font-size:26px;font-weight:800;line-height:1.05;margin:0;flex:1 0 auto}
+header span{font-variant-numeric:tabular-nums}
+#board{position:relative;flex:1 0 auto;width:calc(100% - 24px);max-width:728px;margin:0 auto;user-select:none;-webkit-user-select:none}
+.slot{position:absolute;left:0;top:0;border:2px solid var(--line);border-radius:8%/6%;background:var(--deep);display:grid;place-items:center;padding:0;min-height:0;color:var(--line);font-size:22px}
+.slot svg{width:50%;fill:var(--line)}
+.card{position:absolute;left:0;top:0;transition:transform .2s ease-out;touch-action:none;cursor:pointer;border-radius:8%/6%;box-shadow:0 1px 4px #2a0610aa}
+.card.drag{transition:none;box-shadow:0 10px 20px #2a0610cc}
+.card svg{display:block;width:100%;height:100%;pointer-events:none}
+.card .back,.card.down .face{display:none}.card.down .back{display:block}
+.bad{animation:sh .25s}@keyframes sh{25%{margin-left:-5px}75%{margin-left:5px}}
+#fuse{position:relative;height:74px;width:calc(100% - 24px);max-width:728px;margin:0 auto 6px}
+#fuse svg{display:block;width:100%;height:100%;overflow:visible}
+#ash{fill:none;stroke:#3a0b16;stroke-width:3;stroke-dasharray:2 5}
+#rope{fill:none;stroke:#e8cfa4;stroke-width:5;stroke-linecap:round}
+#spark g{animation:fl .22s infinite alternate}@keyframes fl{from{transform:scale(.75) rotate(-14deg)}to{transform:scale(1.15) rotate(16deg)}}
+#fuse text{font:700 15px "Alegreya Sans",system-ui,sans-serif;text-anchor:middle;fill:#e6b9b4}#fuse text.on{fill:#f2b84b;font-size:20px}#fuse text.off{opacity:.35}
+#fuse circle.k{fill:#f2b84b;stroke:#4d101e;stroke-width:2}
+#dyn{transform-origin:30px 32px;transition:transform .5s}.fizz #dyn{transform:rotate(-8deg) translateY(3px)}
+#puff circle{fill:#eaded9;opacity:0}.fizz #puff circle{animation:pu 1.4s ease-out 2}#puff circle:nth-child(2){animation-delay:.2s!important}#puff circle:nth-child(3){animation-delay:.45s!important}@keyframes pu{0%{opacity:.9}100%{opacity:0;transform:translate(18px,-22px)}}
+#cover{position:absolute;inset:-8px;z-index:400;display:grid;place-items:start center;padding-top:90px;background:var(--felt)}#cover[hidden]{display:none}
+#cover button{background:var(--gold);border-color:var(--gold);color:#3b0c17;font-size:22px;padding:12px 44px}
+#win{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:16px;background:#2a0610cc;overflow:hidden}#win[hidden]{display:none}
+#win>div{position:relative;width:min(100%,360px);background:var(--gold);color:#3b0c17;border-radius:20px;padding:26px 20px 20px;text-align:center;box-shadow:0 0 0 6px #fff4ea,0 18px 50px #000a;animation:po .5s cubic-bezier(.2,1.7,.4,1)}@keyframes po{from{transform:scale(.2) rotate(-8deg)}}
+#win h2{font-size:64px;font-weight:800;line-height:1;margin:0 0 8px}#win p{font-size:22px;font-weight:700;margin:4px 0;line-height:1.25}#win #wd{font-size:44px;font-weight:800}#win p:empty{display:none}
+#win button{width:100%;margin-top:16px;min-height:54px;font-size:20px;background:#6b1a2c;border-color:#6b1a2c;color:#fff4ea}
+#win i{position:absolute;top:-30px;width:16px;height:16px;border-radius:50%;background:#ffd95a;border:2px solid #c98a12;animation:fa 2.4s linear infinite}@keyframes fa{to{transform:translateY(110vh) rotateY(900deg)}}
+@media(prefers-reduced-motion:reduce){#win i{display:none}}
+#msg{min-height:1.5em;margin:8px 16px;text-align:center;font-weight:700}
+footer{background:var(--deep);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:728px;margin:0 auto}
+@media(max-width:560px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#new{background:var(--gold);border-color:var(--gold);color:#3b0c17}
+#rules{max-width:728px;margin:12px auto 0;text-wrap:pretty}
+</style>
+<header><h1>Do-lar Rush</h1><span id="mv">Tahy: 0</span><span id="tm">0,0 s</span><span id="wins"></span></header>
+<div id="fuse" role="img" aria-label="Hořící šňůra k dynamitu"><svg><path id="ash"/><path id="rope"/>
+<g id="dyn"><rect x="2" y="8" width="54" height="15" rx="3" fill="#e5392c"/><rect x="2" y="24" width="54" height="15" rx="3" fill="#cf2a20"/><rect x="2" y="40" width="54" height="15" rx="3" fill="#a91d17"/><path d="M4 11h50M4 27h50M4 43h50" stroke="#ff8a75" stroke-width="2"/><rect x="14" y="6" width="7" height="51" rx="1.500" fill="#2a0610"/><rect x="38" y="6" width="7" height="51" rx="1.500" fill="#2a0610"/><rect x="56" y="26" width="6" height="11" rx="1.500" fill="#f2b84b"/></g>
+<g id="marks"></g><g id="puff"><circle cx="66" cy="28" r="7"/><circle cx="72" cy="32" r="9"/><circle cx="64" cy="36" r="6"/></g><g id="spark"><g><path d="M0-17 4-6 14-11 8-2 18 3 7 5 9 16 0 9-9 16-7 5-18 3-8-2-14-11-4-6z" fill="#ff8a1f"/><circle r="6" fill="#fff3b0"/></g></g></svg></div>
+<main id="board" aria-label="Hrací stůl"></main>
+<p id="msg" role="status"></p>
+<footer><nav><button id="undo">Zpět</button><button id="check">Dá se vyhrát?</button><button id="again">Od začátku</button><button id="new">Nová hra</button></nav>
+<p id="rules">Slož nahoře všechny čtyři barvy od esa do čtyřky, přičemž ve sloupcích skládáš sestupně a střídáš červenou s černou, na prázdný sloupec smí jen čtyřka a balíček můžeš protáčet, kolikrát chceš, a za výhru do 16 sekund máš 3 Đ, do 22 sekund 2 Đ a do 30 sekund 1 Đ.</p></footer>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wh" hidden><div><h2 id="wh">Hurá!</h2><p id="wd"></p><p id="wt"></p><p id="wr"></p><button id="wn">Další hra</button></div></div>
+<script>
+{
+// karta = barva*4 + hodnota(0-3); barvy 0♠ 1♥ 2♣ 3♦ (lichá = červená)
+const rank=c=>c%4, suit=c=>c/4|0, red=c=>suit(c)%2;
+function deal(cols,rnd=Math.random){const d=[...Array(16).keys()];for(let i=15;i>0;i--){const j=rnd()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ const t=[];for(let i=0;i<cols;i++)t.push({down:d.splice(0,i),up:d.splice(0,1)});return{t,stock:d,waste:[],f:[0,0,0,0]}}
+const done=f=>f.every(n=>n===4); // všechny čtyři barvy
+const fits=(c,col)=>{if(!col.up.length)return rank(c)===3;const b=col.up[col.up.length-1];return rank(b)===rank(c)+1&&red(b)!==red(c)};
+function solvable(s0,limit=20000){
+ // zásobník se dá točit dokola, takže každá jeho karta je dostupná
+ const start={t:s0.t.map(c=>({down:[...c.down],up:[...c.up]})),s:[...s0.stock,...s0.waste],f:[...s0.f]};
+ const seen=new Set(),st=[start];let n=0;
+ while(st.length){const s=st.pop();if(done(s.f))return true;
+  const k=s.t.map(c=>c.down.join()+'|'+c.up.join()).sort().join('/')+'#'+[...s.s].sort().join()+'#'+s.f;
+  if(seen.has(k))continue;seen.add(k);if(++n>limit)return null;
+  const go=fn=>{const x={t:s.t.map(c=>({down:[...c.down],up:[...c.up]})),s:[...s.s],f:[...s.f]};fn(x);x.t.forEach(c=>{if(!c.up.length&&c.down.length)c.up.push(c.down.pop())});st.push(x)};
+  for(let i=0;i<s.t.length;i++)for(let j=0;j<s.t[i].up.length;j++){const c=s.t[i].up[j];for(let m=0;m<s.t.length;m++)if(m!==i&&fits(c,s.t[m])&&!(j===0&&!s.t[i].down.length&&!s.t[m].up.length))go(x=>x.t[m].up.push(...x.t[i].up.splice(j)))}
+  for(let r=0;r<4;r++)if(s.f[r]){const c=r*4+s.f[r]-1;s.t.forEach((q,m)=>{if(fits(c,q))go(x=>{x.f[r]--;x.t[m].up.push(c)})})}
+  s.s.forEach((c,i)=>{s.t.forEach((q,m)=>{if(fits(c,q))go(x=>{x.s.splice(i,1);x.t[m].up.push(c)})});if(s.f[suit(c)]===rank(c))go(x=>{x.s.splice(i,1);x.f[suit(c)]++})});
+  s.t.forEach((q,i)=>{const c=q.up[q.up.length-1];if(c!==undefined&&s.f[suit(c)]===rank(c))go(x=>{x.t[i].up.pop();x.f[suit(c)]++})});
+ }return false}
+const $=i=>document.getElementById(i),B=$('board'),N=4;
+const P=['<path d="M12 2C7 7.5 3 10.5 3 14.5c0 2.6 2 4.3 4.3 4.3 1.6 0 2.9-.7 3.7-1.9-.2 2-.9 3.6-2.5 5.1h7c-1.6-1.5-2.3-3.1-2.5-5.1.8 1.2 2.1 1.9 3.7 1.9 2.3 0 4.3-1.7 4.3-4.3C21 10.5 17 7.5 12 2z"/>',
+'<path d="M12 21.5C5 15.500 2 11.500 2 7.500 2 4.500 4.300 2.500 7 2.500c2 0 4 1.200 5 3.200 1-2 3-3.200 5-3.200 2.700 0 5 2 5 5 0 4-3 8-10 14z"/>',
+'<path d="M12 1.800a4.800 4.800 0 0 0-3.900 7.600 4.900 4.900 0 1 0 2.900 7.500c-.2 2-.9 3.600-2.500 5.100h7c-1.600-1.500-2.300-3.100-2.500-5.100a4.900 4.900 0 1 0 2.900-7.500A4.800 4.800 0 0 0 12 1.800z"/>',
+'<path d="M12 1.500 20 12 12 22.500 4 12z"/>'];
+const R='A2345',SN=['pikové','srdcové','křížové','kárové'],RN=['eso','dvojka','trojka','čtyřka','pětka'],SF=['piková','srdcová','křížová','kárová'];
+const PIP=[[[50,88,52]],[[50,66,30],[50,112,30]],[[50,60,26],[50,88,26],[50,116,26]],[[30,68,28],[70,68,28],[30,110,28],[70,110,28]],[[28,64,26],[72,64,26],[50,88,26],[28,112,26],[72,112,26]]];
+const pip=(s,x,y,z)=>`<g transform="translate(${x-z/2} ${y-z/2}) scale(${z/24})">${P[s]}</g>`;
+const name=c=>rank(c)?SF[suit(c)]+' '+RN[rank(c)]:SN[suit(c)]+' eso';
+let S,hist=[],first,secs=0,won=false,lost=false,run=false,best=0,money=0,pay=0,wait=0,sure=false,wins=0,auto=0,W,H,G,drag=null;
+const copy=x=>JSON.parse(JSON.stringify(x));
+const slot=(tag,i,html,label)=>{const e=document.createElement(tag);e.className='slot';e.innerHTML=html;if(label)e.setAttribute('aria-label',label);B.append(e);return e};
+const stockEl=slot('button',0,'↻','Balíček: otočit kartu'),wasteEl=slot('div',0,''),fEl=[0,1,2,3].map(s=>slot('div',s,`<svg viewBox="0 0 24 24">${P[s]}</svg>`)),tEl=[...Array(N)].map(()=>slot('div',0,'4'));
+const E=[...Array(16).keys()].map(c=>{const e=document.createElement('div');e.className='card down';e.dataset.c=c;e.setAttribute('role','button');
+ const col=red(c)?'#c8102e':'#1b1418';
+ e.innerHTML=`<svg class="face" viewBox="0 0 100 140"><rect x="1" y="1" width="98" height="138" rx="8" fill="#fffdf8" stroke="#cbb9ac" stroke-width="2"/><g fill="${col}"><text x="9" y="36" font-size="38" font-weight="800" font-family="Alegreya Sans,system-ui,sans-serif">${R[rank(c)]}</text>${pip(suit(c),78,23,28)}${PIP[rank(c)].map(p=>pip(suit(c),...p)).join('')}</g></svg>
+ <svg class="back" viewBox="0 0 100 140"><rect x="1" y="1" width="98" height="138" rx="8" fill="#fffdf8" stroke="#cbb9ac" stroke-width="2"/><rect x="8" y="8" width="84" height="124" rx="4" fill="#f2b84b"/><path d="M50 14 86 70 50 126 14 70z" fill="#6b1a2c"/><path d="M50 36 72 70 50 104 28 70z" fill="#f2b84b"/><path d="M50 54 60 70 50 86 40 70z" fill="#6b1a2c"/></svg>`;
+ B.append(e);return e});
+let shown=0;
+$('win').insertAdjacentHTML('afterbegin',[...Array(22).keys()].map(i=>`<i style="left:${(i*37+5)%100}%;animation-delay:-${(i*.53)%2.4}s"></i>`).join(''));
+function hurray(rec){$('wd').textContent=pay?'+'+pay+' Đ':'';$('wt').textContent=pay?`Vyhráno za ${cz(secs)}`:'Dohráno, jen dynamit nepočkal.';$('wr').textContent=rec?'Nový rekord!':'';$('win').hidden=false;shown=performance.now();$('wn').focus({preventScroll:true})}
+// první půlvteřinu okno ťukání ignoruje, ať ho hráč v zápalu hry neodťukne
+const ready=()=>performance.now()-shown>600;
+$('win').onclick=e=>{if(!ready())return;if(e.target.id==='wn')$('new').click();else if(e.target===$('win'))$('win').hidden=true};
+// hranice odměn: do kolika sekund je kolik Do-larů
+const PAY=[[16,3],[22,2],[30,1]],LIM=30,worth=t=>(PAY.find(p=>t<p[0])||[0,0])[1],cz=n=>n.toFixed(1).replace('.',',')+' s';
+const cover=document.createElement('div');cover.id='cover';cover.hidden=true;cover.innerHTML='<button id="play">Hrát</button>';B.append(cover);
+function fuse(){const w=$('fuse').clientWidth,x0=62,x1=w-20,n=Math.max(2,Math.round((x1-x0)/90)),d=(x1-x0)/n;
+ let p=`M${x0} 32`;for(let i=0;i<n;i++)p+=`q${d/2} ${i%2?20:-20} ${d} 0`;
+ if($('rope').getAttribute('d')!==p){$('rope').setAttribute('d',p);$('ash').setAttribute('d',p)}
+ const L=$('rope').getTotalLength(),at=t=>$('rope').getPointAtLength(L*(1-t/LIM)),now=secs<LIM?worth(secs):0;
+ $('marks').innerHTML=PAY.map(([t,p],i)=>{const a=i?PAY[i-1][0]:0,k=at(t);return(t<LIM?`<circle class="k" cx="${k.x}" cy="${k.y}" r="${secs<t?5:3}"/>`:'')+`<text x="${at((a+t)/2).x}" y="68" class="${p===now?'on':secs>=t?'off':''}">${p} Đ</text>`}).join('');
+ const l=L*Math.max(0,1-secs/LIM),q=$('rope').getPointAtLength(l);
+ $('rope').style.strokeDasharray=`${l} ${L+9}`;$('rope').style.visibility=l>0?'':'hidden';
+ $('spark').setAttribute('transform',`translate(${q.x} ${q.y})`);$('spark').style.display=run?'':'none'}
+// šňůra dohořela: nic se nekazí, jen už není odměna a hraje se dál bez hodin
+function fizzle(){run=false;lost=true;secs=LIM;say('Prsk! Nic se neděje, dohraj to v klidu.');time();save()}
+const topX=i=>i*(W+G),colX=i=>(B.clientWidth-N*W-(N-1)*G*1.8)/2+i*(W+G*1.8),TY=()=>H+Math.max(18,H*.2);
+const move=(e,x,y)=>{e._x=x;e._y=y;e.style.transform=`translate(${x}px,${y}px)`};
+function draw(){
+ G=Math.max(5,B.clientWidth*.014);W=Math.min(112,(B.clientWidth-5*G)/6);H=W*1.4;
+ const extra=B.clientWidth-6*W-5*G,fx=i=>topX(i+2)+extra;
+ for(const e of [...E,stockEl,wasteEl,...fEl,...tEl]){e.style.width=W+'px';e.style.height=H+'px'}
+ move(stockEl,0,0);move(wasteEl,topX(1),0);fEl.forEach((e,i)=>move(e,fx(i),0));tEl.forEach((e,i)=>move(e,colX(i),TY()));
+ const put=(c,x,y,z,down,act)=>{const e=E[c];e.classList.toggle('down',down);e.style.zIndex=z;move(e,x,y);e.tabIndex=act?0:-1;e.setAttribute('aria-label',down?'Karta rubem nahoru':name(c));e.setAttribute('aria-hidden',!act&&down)};
+ S.stock.forEach((c,i)=>put(c,i*.8,-i*.8,i+1,true,i===S.stock.length-1));
+ S.waste.forEach((c,i)=>put(c,topX(1),0,i+1,false,i===S.waste.length-1));
+ S.f.forEach((n,s)=>{for(let r=0;r<n;r++)put(s*4+r,fx(s),0,r+1,false,r===n-1)});
+ S.t.forEach((q,i)=>{let y=TY(),z=1;q.down.forEach(c=>{put(c,colX(i),y,z++,true,false);y+=H*.14});q.up.forEach(c=>{put(c,colX(i),y,z++,false,true);y+=H*.31})});
+ B.style.minHeight=TY()+H*(1+.14*3+.31*4)+'px';
+ $('mv').textContent='Tahy: '+hist.length;$('undo').disabled=!hist.length;$('again').disabled=!hist.length;$('check').disabled=won;
+
+ $('wins').textContent=[wins?'Výhry: '+wins:'',money?'Výdělek: '+money+' Đ':'',best?'Rekord: '+cz(best):''].filter(Boolean).join(' · ');time();
+}
+const time=()=>{$('tm').textContent=lost?'∞':cz(secs);$('fuse').classList.toggle('fizz',lost);fuse()};
+const state=()=>({S,hist,first,secs,won,wins,lost,best,money,pay,lim:LIM,v:4});
+const save=()=>{try{localStorage.setItem('soliter4',JSON.stringify(state()))}catch{}};
+const say=t=>$('msg').textContent=t;
+function commit(fn){if(won)return;run=!lost;wait=0;hist.push(copy(S));fn();S.t.forEach(q=>{if(!q.up.length&&q.down.length)q.up.push(q.down.pop())});say('');after()}
+function after(){
+ sure=!S.stock.length&&!S.waste.length&&S.t.every(q=>!q.down.length);
+ if(!won&&done(S.f)){won=true;run=false;wins++;const rec=!lost&&(!best||secs<best);if(rec)best=secs;pay=lost?0:worth(secs);money+=pay;say(pay?`Vyhráno za ${cz(secs)}, máš ${pay} Đ.`:'Dohráno!');hurray(rec)}
+ if(won)sure=false;if(sure){run=false;wait=0} // výhra je jistá, šňůra zhasne
+ draw();save();clearTimeout(auto);
+ if(sure)auto=setTimeout(()=>{
+  if(drag)return after();
+  for(const q of S.t){const c=q.up[q.up.length-1];if(c!==undefined&&S.f[suit(c)]===rank(c))return commit(()=>{q.up.pop();S.f[suit(c)]++})}},130);
+}
+function find(c){
+ if(S.waste[S.waste.length-1]===c)return{cs:[c],take:()=>S.waste.pop()};
+ if(S.f[suit(c)]-1===rank(c))return{cs:[c],f:true,take:()=>S.f[suit(c)]--};
+ for(let i=0;i<N;i++){const j=S.t[i].up.indexOf(c);if(j>=0)return{cs:S.t[i].up.slice(j),col:i,whole:!j&&!S.t[i].down.length,take:()=>S.t[i].up.splice(j)}}
+}
+const toF=(s)=>!s.f&&s.cs.length===1&&S.f[suit(s.cs[0])]===rank(s.cs[0]);
+const goF=s=>commit(()=>{s.take();S.f[suit(s.cs[0])]++}),goT=(s,i)=>commit(()=>{s.take();S.t[i].up.push(...s.cs)});
+function stock(){if(won)return;if(S.stock.length)commit(()=>S.waste.push(S.stock.pop()));else if(S.waste.length)commit(()=>{S.stock=S.waste.reverse();S.waste=[]})}
+function tap(c){
+ if(S.stock.includes(c))return stock();
+ const s=find(c);if(!s||won)return;
+ if(toF(s))return goF(s);
+ if(!s.f){const o=[...Array(N).keys()].filter(i=>i!==s.col&&fits(c,S.t[i])&&!(s.whole&&!S.t[i].up.length)).sort((a,b)=>S.t[b].up.length-S.t[a].up.length);if(o.length)return goT(s,o[0])}
+ s.cs.forEach(x=>{E[x].classList.remove('bad');E[x].offsetWidth;E[x].classList.add('bad')});
+}
+stockEl.onclick=stock;
+B.addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(+c.dataset.c)}});
+B.addEventListener('pointerdown',e=>{const el=e.target.closest('.card');if(!el||drag||e.button)return;const c=+el.dataset.c;
+ drag={id:e.pointerId,c,x:e.clientX,y:e.clientY,s:won||S.stock.includes(c)?null:find(c),on:false};try{el.setPointerCapture(e.pointerId)}catch{}});
+B.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||!drag.s)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.on&&Math.hypot(dx,dy)<7)return;drag.on=true;drag.dx=dx;drag.dy=dy;
+ drag.s.cs.forEach((c,i)=>{const k=E[c];k.classList.add('drag');k.style.zIndex=100+i;k.style.transform=`translate(${k._x+dx}px,${k._y+dy}px)`})});
+const end=ok=>e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+ if(!d.on){if(ok)tap(d.c);return}
+ d.s.cs.forEach(c=>E[c].classList.remove('drag'));
+ if(ok){const k=E[d.c],x=k._x+d.dx,y=k._y+d.dy;let best=null,area=0;
+  const hit=(ex,ey,h,go)=>{const a=Math.max(0,Math.min(x+W,ex+W)-Math.max(x,ex))*Math.max(0,Math.min(y+H,ey+h)-Math.max(y,ey));if(a>area){area=a;best=go}};
+  if(toF(d.s))fEl.forEach(f=>hit(f._x,0,H,()=>goF(d.s)));
+  tEl.forEach((t,i)=>{if(i!==d.s.col&&fits(d.c,S.t[i])){const q=S.t[i];hit(t._x,t._y,H*(1+.14*q.down.length+.31*Math.max(0,q.up.length-1)),()=>goT(d.s,i))}});
+  if(best)return best()}
+ draw()};
+B.addEventListener('pointerup',end(true));B.addEventListener('pointercancel',end(false));
+const reset=()=>{clearTimeout(auto);drag=null;hist=[];secs=0;won=lost=run=false;wait=5;cover.hidden=true;$('win').hidden=true};
+// čistě náhodné rozdání, nic se netřídí
+const fresh=()=>deal(N);
+$('new').onclick=()=>{reset();S=fresh();first=copy(S);after()};
+$('again').onclick=()=>{reset();S=copy(first);after()};
+$('undo').onclick=()=>{if(!hist.length)return;clearTimeout(auto);if(won){won=false;wins--;money-=pay;pay=0;}S=hist.pop();say('');draw();save()};
+$('check').onclick=()=>{const r=solvable(S,60000);say(r?'Ano, odsud se dá vyhrát.':r===false?(solvable(first,60000)===false?'Tohle rozdání vyhrát nejde. Dej novou hru.':'Odsud už ne. Vrať pár tahů zpět.'):'Tuhle pozici se mi nepodařilo propočítat.')};
+let last=0;const tick=t=>{const d=Math.min(.25,(t-last)/1000);last=t;if(wait>0&&cover.hidden&&!won&&!lost){wait-=d;if(wait<=0){run=true;say('Hoří!');time()}else say(`Šňůra chytne za ${Math.ceil(wait)} s`)}if(run){secs+=d;if(secs>=LIM)fizzle();else time()}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+function start(d){const ok=x=>x&&x.S&&x.lim===LIM&&x.v===4;let o=ok(d)?d:null;
+ if(!o)try{o=JSON.parse(localStorage.getItem('soliter4'));if(!ok(o)){const p=d||o||JSON.parse(localStorage.getItem('soliter5'))||{};o=null;wins=p.wins||0;best=0}}catch{}
+ if(o)({S,hist,first,secs,won,wins,lost,best}=o,money=o.money||0,pay=o.pay||0);else{S=fresh();first=copy(S)}
+ draw();cover.hidden=won;say(won?'':'Po startu máš 5 sekund na rozhlédnutí.')
+ $('play').onclick=()=>{cover.hidden=true;wait=5;after()};
+ const ro=new ResizeObserver(()=>{if(!drag)draw()});ro.observe(B)}
+const hot=window.claude?.hot;hot?.snapshot?.(state);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
