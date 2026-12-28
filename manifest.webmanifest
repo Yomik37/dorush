@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Do-lar Rush",
-  "short_name": "Do-lar Rush",
+  "name": "Quick Draw Solitaire",
+  "short_name": "Quick Draw",
   "description": "Zkrácený soliter, u kterého hoří šňůra. Čím dřív ho složíš, tím víc Do-larů.",
   "lang": "cs",
   "start_url": "./",
